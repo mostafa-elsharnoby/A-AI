@@ -1,0 +1,5 @@
+{
+  "name": "Nile Tutor: Egyptian Curriculum AI",
+  "description": "A real-time, multimodal AI tutor for the Egyptian curriculum featuring Live API voice interaction, homework scanning, and personalized learning paths.",
+  "requestFramePermissions": ["camera", "microphone"]
+}
