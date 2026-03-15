@@ -134,6 +134,15 @@ export const LiveTutor: React.FC = () => {
     setIsConnecting(true);
     setTranscription(prev => [...prev, "System: Connecting to Nile AI..."]);
     try {
+      // API Key Selection for Veo models
+      if (window.aistudio) {
+        const hasKey = await window.aistudio.hasSelectedApiKey();
+        if (!hasKey) {
+          setTranscription(prev => [...prev, "System: Please select a paid API key for video generation..."]);
+          await window.aistudio.openSelectKey();
+        }
+      }
+
       // Ensure AudioContext is created/resumed on user gesture
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext({ sampleRate: 16000 });
@@ -191,7 +200,16 @@ export const LiveTutor: React.FC = () => {
       }
     } catch (error: any) {
       console.error("Video generation failed:", error);
-      setTranscription(prev => [...prev, `System: Video generation failed - ${error.message}`]);
+      
+      // Handle permission denied or missing key errors
+      if (error.message?.includes("PERMISSION_DENIED") || error.message?.includes("403")) {
+        setTranscription(prev => [...prev, "System: Video generation failed (Permission Denied). Please ensure you have selected a paid API key with billing enabled."]);
+        if (window.aistudio) {
+          await window.aistudio.openSelectKey();
+        }
+      } else {
+        setTranscription(prev => [...prev, `System: Video generation failed - ${error.message}`]);
+      }
     } finally {
       setIsVideoGenerating(false);
     }
@@ -455,9 +473,19 @@ export const LiveTutor: React.FC = () => {
         {/* Video Generation Area */}
         {(isVideoGenerating || videoUrl) && (
           <div className="bg-black/40 rounded-xl p-4 border border-white/5">
-            <div className="flex items-center gap-2 mb-3 opacity-50">
-              <Video size={14} className="text-emerald-500" />
-              <span className="text-[10px] font-mono text-white uppercase tracking-widest">Veo Video Generator</span>
+            <div className="flex items-center justify-between mb-3 opacity-50">
+              <div className="flex items-center gap-2">
+                <Video size={14} className="text-emerald-500" />
+                <span className="text-[10px] font-mono text-white uppercase tracking-widest">Veo Video Generator</span>
+              </div>
+              <a 
+                href="https://ai.google.dev/gemini-api/docs/billing" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-[8px] font-mono text-emerald-500 hover:underline"
+              >
+                Billing Info
+              </a>
             </div>
             
             {isVideoGenerating && (
